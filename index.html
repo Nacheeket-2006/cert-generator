@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CertForge — Certificate Generator</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="plat">
+    <!-- Header -->
+    <div class="hdr">
+      <div class="logo">⬡ CertForge</div>
+      <h1>Certificate Generator</h1>
+      <p>Upload template → import names → position text → batch export</p>
+    </div>
+
+    <!-- Step Tabs -->
+    <div class="tabs">
+      <div class="tab active" id="tab1"><span class="num" id="n1">1</span>Template</div>
+      <div class="tab" id="tab2"><span class="num" id="n2">2</span>Database</div>
+      <div class="tab" id="tab3"><span class="num" id="n3">3</span>Customize</div>
+      <div class="tab" id="tab4"><span class="num" id="n4">4</span>Generate</div>
+    </div>
+
+    <!-- ── STEP 1 ── -->
+    <div class="panel active" id="p1">
+      <div class="card">
+        <div class="dz" id="dz1" onclick="document.getElementById('fi1').click()">
+          <span class="ico">🖼</span>
+          <div>Drop your certificate template here, or click to browse</div>
+          <div class="hint">PNG or JPG — design with a blank area where names will appear</div>
+        </div>
+        <input type="file" id="fi1" accept="image/png,image/jpeg,image/jpg" style="display:none">
+      </div>
+      <div class="card hidden" id="cert-preview-card">
+        <img id="cert-prev-img" style="width:100%;border-radius:8px;display:block">
+        <div class="cnt-row">
+          <span class="muted" id="cert-info">—</span>
+          <button class="tbtn" onclick="goStep(2)">Use this template →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── STEP 2 ── -->
+    <div class="panel" id="p2">
+      <div class="card">
+        <div class="dz" id="dz2" onclick="document.getElementById('fi2').click()">
+          <span class="ico">📊</span>
+          <div>Drop your database file here, or click to browse</div>
+          <div class="hint">.csv, .xlsx, .xls — needs a column with participant names</div>
+        </div>
+        <input type="file" id="fi2" accept=".csv,.xlsx,.xls" style="display:none">
+      </div>
+      <div class="card hidden" id="col-card">
+        <div class="cl">
+          <label class="cl-lbl">Select name column</label>
+          <select id="col-sel" onchange="pickCol(this.value)">
+            <option value="">Choose column…</option>
+          </select>
+        </div>
+        <div class="hidden" id="names-preview">
+          <div class="cnt-row">
+            <span class="muted" id="name-cnt">0 names</span>
+            <button class="tbtn" onclick="goStep(3)">Continue →</button>
+          </div>
+          <div class="chips" id="chip-box"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── STEP 3 ── -->
+    <div class="panel" id="p3">
+      <div class="ed-grid">
+        <div>
+          <div class="canvas-wrap">
+            <canvas id="ec"></canvas>
+          </div>
+          <p class="tip">Drag the blue-outlined text to reposition it · Adjust style in the controls →</p>
+        </div>
+        <div class="ctrl-card">
+          <div class="cl">
+            <label class="cl-lbl">Preview name</label>
+            <select id="prev-sel" onchange="prevIdx=+this.value;renderEd()"></select>
+          </div>
+          <div class="cl">
+            <label class="cl-lbl">Font family</label>
+            <select id="fnt-fam" onchange="ts.family=this.value;renderEd()">
+              <option value="Georgia">Georgia</option>
+              <option value="'Times New Roman'">Times New Roman</option>
+              <option value="'Palatino Linotype'">Palatino</option>
+              <option value="Arial">Arial</option>
+              <option value="'Trebuchet MS'">Trebuchet MS</option>
+              <option value="Verdana">Verdana</option>
+              <option value="'Courier New'">Courier New</option>
+            </select>
+          </div>
+          <div class="cl">
+            <label class="cl-lbl">Font size — <span id="sz-out">36</span>px</label>
+            <input type="range" id="fnt-sz" min="8" max="200" value="36"
+              oninput="ts.size=+this.value;document.getElementById('sz-out').textContent=this.value;renderEd()">
+          </div>
+          <div class="cl">
+            <label class="cl-lbl">Color</label>
+            <input type="color" id="fnt-col" value="#1a1a1a"
+              oninput="ts.color=this.value;renderEd()">
+          </div>
+          <div class="cl">
+            <label class="cl-lbl">Style</label>
+            <div class="bg-row">
+              <button class="tbtn" id="b-bold"
+                onclick="ts.bold=!ts.bold;this.classList.toggle('on');renderEd()" style="font-weight:bold;flex:1">B</button>
+              <button class="tbtn" id="b-ital"
+                onclick="ts.italic=!ts.italic;this.classList.toggle('on');renderEd()" style="font-style:italic;flex:1">I</button>
+            </div>
+          </div>
+          <div class="cl">
+            <label class="cl-lbl">Alignment</label>
+            <div class="bg-row">
+              <button class="tbtn on" id="al-l" onclick="setAl('left')" style="flex:1;font-size:11px">Left</button>
+              <button class="tbtn" id="al-c" onclick="setAl('center')" style="flex:1;font-size:11px">Center</button>
+              <button class="tbtn" id="al-r" onclick="setAl('right')" style="flex:1;font-size:11px">Right</button>
+            </div>
+          </div>
+          <div class="cl">
+            <label class="cl-lbl">Text shadow — <span id="sh-out">0</span></label>
+            <input type="range" id="shadow-r" min="0" max="25" value="0"
+              oninput="ts.shadow=+this.value;document.getElementById('sh-out').textContent=this.value;renderEd()">
+          </div>
+          <button class="tbtn full" onclick="goStep(4)">Done — Generate →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── STEP 4 ── -->
+    <div class="panel" id="p4">
+      <div class="stats">
+        <div class="sc"><div class="sc-lbl">Certificates</div><div class="sc-val" id="st-count">0</div></div>
+        <div class="sc"><div class="sc-lbl">Resolution</div><div class="sc-val sm" id="st-res">—</div></div>
+        <div class="sc"><div class="sc-lbl">Output format</div><div class="sc-val sm">PNG + ZIP</div></div>
+      </div>
+      <div class="card">
+        <div class="arow">
+          <button class="pbtn" id="zip-btn" onclick="genZIP()">⬇ Download ZIP</button>
+          <button class="sbtn" onclick="document.getElementById('cv-sec').classList.toggle('hidden')">◈ Canva Export</button>
+        </div>
+        <div id="gen-prog" class="hidden" style="margin-top:12px">
+          <div class="cnt-row" style="margin-bottom:4px">
+            <span class="muted" id="prog-lbl">Generating…</span>
+            <span class="muted" id="prog-cnt">0 / 0</span>
+          </div>
+          <div class="pg-track"><div class="pg-fill" id="pgfill"></div></div>
+        </div>
+        <div class="thumbs hidden" id="thumb-grid"></div>
+      </div>
+
+      <!-- Canva -->
+      <div class="cv-box hidden" id="cv-sec">
+        <p class="cv-title">Canva Connect API</p>
+        <p class="cv-body">Export directly to a Canva project. Requires a Canva API key from <strong>developers.canva.com</strong>.</p>
+        <input type="text" id="cv-key" placeholder="Paste your Canva API key…">
+        <button class="pbtn" style="margin-top:8px" onclick="tryCanva()">Connect & Export to Canva</button>
+        <p class="cv-note">Register at developers.canva.com → New App → API Key. Full OAuth requires a small backend. For now, download the ZIP and import via Canva → Uploads → Upload files.</p>
+      </div>
+    </div>
+  </div><!-- /.plat -->
+
+  <!-- Third-party libs (loaded locally via CDN fallback) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
